@@ -9,4 +9,5 @@ requirements.txt
 # This is for temporary testing path.
 tmp_extracted
 tmp_preprocessed
+tmp_rulebased
 test_script.py

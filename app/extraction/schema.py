@@ -39,7 +39,7 @@ class Language(Base):
     proficiency: Optional[str] = None
     
 class Certification(Base):
-    name: str
+    name: Optional[str] = None
     issuer: Optional[str] = None
     date: Optional[str] = None
     evidence: Optional[str] = None
@@ -58,7 +58,7 @@ class CVData(Base):
     education: list[EducationBackground] = Field(default_factory=list)
     experience: list[Experience] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
-    languages: list[Language] = Field(default_factory=list)
+    languages: list[str] = Field(default_factory=list)
     certifications: list[Certification] = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
     achievements: list[str] = Field(default_factory=list)

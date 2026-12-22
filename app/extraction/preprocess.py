@@ -102,7 +102,7 @@ def split_section(text: str) -> dict[str, list[str]]:
     current = "header"
     i = 0
     while i < len(lines):
-        found = detect_header_cv(lines, i)
+        found = correcting_header_cv(lines, i)
         if found:
             current, consumed = found
             sections.setdefault(current, [])
