@@ -1,5 +1,12 @@
 app/__pycache__
 app/evaluation/data_test/
+app/extraction/__pycache__
+app/evaluation/__pycache__
+app/services/__pycache__
 .env
 requirements.txt
 .venv
+# This is for temporary testing path.
+tmp_extracted
+tmp_preprocessed
+test_script.py
