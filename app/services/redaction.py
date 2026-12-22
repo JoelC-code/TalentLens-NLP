@@ -9,18 +9,36 @@ URL = re.compile(
 
 REFEREES = re.compile(r"(?im)(?:referees?|references?|referensi)\s*:?\s*$")
 
-SENSITIVE_LINE = re.compile(r"p\.?\s?o\.?\s*box|passport|id\s*card|\bnik\b|\bktp\b|date of birth|father name|mother name|marital|nationality|religion|gender|agama|ayah|ibu|tanggal lahir", re.I)
+SENSITIVE_FIELD = re.compile(
+    r"^\s*(?:"
+    r"date\s+of\s+birth|dob|birth\s+date|"
+    r"sex|gender|"
+    r"marital(?:\s+status)?|"
+    r"nationality|religion|agama|"
+    r"father(?:'s)?\s+name|mother(?:'s)?\s+name|"
+    r"passport(?:\s+(?:no|number))?|"
+    r"(?:national\s+)?id(?:\s+(?:no|number|card))?|"
+    r"nik|ktp|"
+    r"ayah|ibu"
+    r")\s*:?\s*(.*?)\s*$",
+    re.I
+)
 
-ADDRESS_LABEL = re.compile(r"(?i)^\s*(?:current\s+)?address\s*:?\s*")
+ADDRESS_LABEL = re.compile(
+    r"^\s*(?:current\s+)?(?:address|adress)\s*:?\s*",
+    re.I
+)
 
 SECTION_HEADER = re.compile(
-    r"(?i)^\s*(?:personal\s+data|personal\s+details|"
-    r"personal\s+information|objectives|professional\s+"
-    r"qualification|academics|education|experience|"
-    r"professional\s+experience|skills|software\s+skills|"
-    r"area\s+of\s+interest|projects?|certifications|"
+    r"(?i)^\s*(?:personal\s+profile|personal\s+data|"
+    r"personal\s+details|personal\s+information|"
+    r"career\s+objectives|objectives|"
+    r"professional\s+qualification|academics|education|"
+    r"experience|professional\s+experience|"
+    r"skills|computer\s+knowledge|software\s+skills|"
+    r"projects?|certifications|other\s+qualifications|"
     r"activities|achievements|strengths|declaration|"
-    r"languages\s+known)\s*:?\s*$"
+    r"language\s+known|languages\s+known)\s*:?\s*$"
 )
 
 def _mask_phone(m):
@@ -30,9 +48,10 @@ def redact(text: str, name: str | None = None, links: list[str] | None = None) -
     cut = next((m.start() for m in REFEREES.finditer(text) if m.start() > len(text) * 0.5), None)
     if cut is not None:
         text = text[:cut] + "[REFEREES REMOVED]"
+        
     text = re.sub(EMAIL, "[EMAIL]", text)
     text = re.sub(PHONE, _mask_phone, text)
-    text = re.sub(URL, "[LINK]", text, flags=re.I)
+    text = URL.sub("[LINK]", text)
     if name:
         text = re.sub(re.escape(name), "[NAME]", text, flags=re.I)
     for link in links or []:
@@ -44,7 +63,8 @@ def redact(text: str, name: str | None = None, links: list[str] | None = None) -
     i = 0
     while i < len(lines):
         line = lines[i]
-        if skip_address and SECTION_HEADER.match(line):
+        stripped = line.strip()
+        if skip_address and SECTION_HEADER.match(stripped):
             skip_address = False
         
         if ADDRESS_LABEL.match(line):
@@ -57,16 +77,19 @@ def redact(text: str, name: str | None = None, links: list[str] | None = None) -
             i += 1
             continue
         
-        if SENSITIVE_LINE.search(line):
+        match = SENSITIVE_FIELD.match(stripped)
+        
+        if match:
             redacted_lines.append("[REMOVED]")
-            if ":" in line and not line.split(":", 1)[1].strip():
-                if i + 1 < len(lines):
-                    nxt = lines[i + 1].strip()
-                    
-                    if nxt and not SECTION_HEADER.match(nxt) and not SENSITIVE_LINE.search(nxt):
-                        i += 2
-                        continue
-            i += 1
+            if not match.group(1).strip():
+                i += 1
+                if i < len(lines) and lines[i].strip() == ":":
+                    i += 1
+                if i < len(lines) and not SECTION_HEADER.match(lines[i].strip()):
+                    i += 1
+            else:
+                i += 1
+                
             continue
         redacted_lines.append(line)
         i += 1
