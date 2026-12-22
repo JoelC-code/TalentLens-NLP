@@ -1,9 +1,10 @@
+# Ini bagiannya lumayan panjang jadi untuk detil kodenya sendiri saya sarankan belajar sendiri
+# Tapi untuk kata kunci yang kalian ngak pernah nemu bakal saya jelasin
 import re
 
 from app.extraction.schema import CVData, Certification, EducationBackground, Experience, PersonalInfo
 
 # Pembantu untuk mengambil items
-
 def get_items(sections: dict, name: str) -> list[str]:
     for key, value in sections.items():
         if key.lower() == name:
@@ -28,8 +29,9 @@ def labelled(items: list[str], pattern: str):
 MONTH_RE = (r"jan(?:uari|uary)?|feb(?:ruari|ruary)?|mar(?:et|ch)?|apr(?:il)?|mei|may|"
             r"jun[ei]?|jul[iy]?|agu(?:stus)?|aug(?:ust)?|sep(?:t|tember)?|okt(?:ober)?|"
             r"oct(?:ober)?|nov(?:ember)?|des(?:ember)?|dec(?:ember)?")
-MONTHS = {m: i for i, m in enumerate(
-    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
 MONTHS.update({"mei": 5, "agu": 8, "okt": 10, "des": 12})
 DATE_RE = re.compile(rf"(?:\b({MONTH_RE})\.?\s*)?(?<!\d)((?:19|20)\d{{2}})(?!\d)", re.I)
 CURRENT_RE = re.compile(r"\b(present|current|now|sekarang)\b|to\s*date|saat ini", re.I)

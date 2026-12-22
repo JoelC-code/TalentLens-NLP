@@ -10,4 +10,5 @@ requirements.txt
 tmp_extracted
 tmp_preprocessed
 tmp_rulebased
+tmp_redact
 test_script.py
