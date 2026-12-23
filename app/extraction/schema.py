@@ -3,7 +3,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 class Base(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    pass
     
 class PersonalInfo(Base):
     name: Optional[str] = None
@@ -37,6 +37,7 @@ class Experience(Base):
 class Language(Base):
     language: str
     proficiency: Optional[str] = None
+
     
 class Certification(Base):
     name: Optional[str] = None
@@ -46,7 +47,7 @@ class Certification(Base):
 
 
 class Project(Base):
-    name: str
+    name: Optional[str] = None
     description: Optional[str] = None
     duration: Optional[str] = None
     evidence: Optional[str] = None
@@ -58,7 +59,7 @@ class CVData(Base):
     education: list[EducationBackground] = Field(default_factory=list)
     experience: list[Experience] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
-    languages: list[str] = Field(default_factory=list)
+    languages: list[Language] = Field(default_factory=list)
     certifications: list[Certification] = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
     achievements: list[str] = Field(default_factory=list)

@@ -21,8 +21,9 @@ Rules:
    If unsure, put it in responsibilities.
 6. skills are short items (a tool, technology or ability, 1-4 words each).
    Do not copy whole sentences into skills.
-7. languages use the format "English (Advanced)". If no level is written,
-   use just "English".
+7. languages: one entry per language. language is the language name only
+   ("English"). proficiency is the level exactly as written in the CV
+   ("Advanced", "Native", "Well spoken"), or null if no level is written.
 8. degree is the level (e.g. "Bachelor of Engineering", "Diploma", "S1").
    field_of_study is the major.
 9. Fix obvious spacing errors from PDF extraction (e.g. "ComputerT e c h n i

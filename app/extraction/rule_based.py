@@ -2,7 +2,7 @@
 # Tapi untuk kata kunci yang kalian ngak pernah nemu bakal saya jelasin
 import re
 
-from app.extraction.schema import CVData, Certification, EducationBackground, Experience, PersonalInfo
+from app.extraction.schema import CVData, Certification, EducationBackground, Experience, PersonalInfo, Language
 
 # Pembantu untuk mengambil items
 def get_items(sections: dict, name: str) -> list[str]:
@@ -107,8 +107,9 @@ def extract_skills(items: list[str]) -> list[str]:
 
 LANG_RE = re.compile(r"([A-Z][a-z]+)\s*[—–-]\s*((?i:native|fluent|advanced|intermediate|basic|beginner|proficient|professional|conversational|elementary|fasih|mahir|dasar))")
 
-def extract_language(items: list[str]) -> list[str]:
-    return [f"{lang} ({level.capitalize()})" for lang, level in LANG_RE.findall(" ".join(items))]
+def extract_language(items: list[str]) -> list[Language]:
+    return [Language(language=lang, proficiency=level.capitalize())
+            for lang, level in LANG_RE.findall(" ".join(items))]
 
 # Things written in the CV
 LABELS = "Date|Position|Employer|Duties|Institution|Course|Grade"

@@ -22,7 +22,7 @@ def ask_gemini(prompt: str, schema=None) -> str:
     if schema:
         config = types.GenerateContentConfig(
             response_mime_type="application/json",
-            response_schema=schema,
+            response_json_schema=schema.model_json_schema(),
         )
 
     response = _client.models.generate_content(

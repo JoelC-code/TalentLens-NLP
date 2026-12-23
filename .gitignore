@@ -11,4 +11,7 @@ tmp_extracted
 tmp_preprocessed
 tmp_rulebased
 tmp_redact
+tmp_rules
+tmp_hybrid
 test_script.py
+.vscode
