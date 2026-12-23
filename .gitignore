@@ -13,5 +13,8 @@ tmp_rulebased
 tmp_redact
 tmp_rules
 tmp_hybrid
+tmp_generation
 test_script.py
+test_classify.py
+test_generation.py
 .vscode
