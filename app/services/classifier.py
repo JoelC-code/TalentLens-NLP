@@ -1,10 +1,11 @@
-import os
-from functools import lru_cache
+"""CV category classifier, reusing the shared NLP/RAG chunk builder."""
 
 from dotenv import load_dotenv
-from sentence_transformers import SentenceTransformer, util
+from sentence_transformers import util
 
 from app.extraction.schema import CVData
+from app.rag.chunker import build_classifier_chunks
+from app.services.embedding_model import get_embedding_model
 
 load_dotenv()
 
@@ -20,41 +21,44 @@ CATEGORIES = {
 
 THRESHOLD = 0.3
 
-@lru_cache(maxsize=1)
-def _model() -> SentenceTransformer:
-    return SentenceTransformer(os.getenv("EMBEDDING_MODEL", "paraphrase-multilingual-MiniLM-L12-v2"))
 
 def cv_chunks(cv: CVData) -> list[str]:
-    chunks = []
-    if cv.personal_info.headline:
-        chunks.append(cv.personal_info.headline)
-    if cv.skills:
-        chunks.append(", ".join(cv.skills[:30]))
-    for elementExperiences in cv.experience:
-        chunks.append(f"{elementExperiences.title or ''}. " + " ".join(elementExperiences.responsibilities[:3]))
-    for elementEducation in cv.education:
-        chunks.append(f"{elementEducation.degree or ''} {elementEducation.field_of_study or ''}")
-    for elementProject in cv.projects:
-        chunks.append(f"{elementProject.name or ''}. {elementProject.description or ''}")
-    for elementCertification in cv.certifications:
-        chunks.append(elementCertification.name or "")
-    return [c.strip() for c in chunks if len(c.strip()) > 3]
-    
+    """Compatibility wrapper for the original classifier's chunk interface."""
+    return build_classifier_chunks(cv)
+
+
+def _model():
+    return get_embedding_model()
+
+
 def classify(cv: CVData, threshold: float = THRESHOLD) -> dict:
     chunks = cv_chunks(cv)
     if not chunks:
-        return {"categories": "Unclassified", "score": 0.0, "ranking": []}
+        return {"category": "Unclassified", "score": 0.0, "ranking": []}
+
     model = _model()
-    chunk_vec = model.encode(chunks, normalize_embeddings=True, convert_to_tensor=True)
-    cat_vecs = model.encode(list(CATEGORIES.values()), normalize_embeddings=True)
-    
+    chunk_vec = model.encode(
+        chunks,
+        normalize_embeddings=True,
+        convert_to_tensor=True,
+    )
+    cat_vecs = model.encode(
+        list(CATEGORIES.values()),
+        normalize_embeddings=True,
+        convert_to_tensor=True,
+    )
+
     sims = util.cos_sim(chunk_vec, cat_vecs)
     k = min(3, len(chunks))
     scores = sims.topk(k, dim=0).values.mean(dim=0).tolist()
-    ranking = sorted(zip(CATEGORIES, scores), key=lambda x: -x[1])
+    ranking = sorted(zip(CATEGORIES, scores), key=lambda item: -item[1])
     best, best_score = ranking[0]
+
     return {
         "category": best if best_score >= threshold else "unclassified",
-        "score": round(best_score, 3),
-        "ranking": [{"category": c, "score": round(s,3)} for c, s in ranking[:3]]
+        "score": round(float(best_score), 3),
+        "ranking": [
+            {"category": category, "score": round(float(score), 3)}
+            for category, score in ranking[:3]
+        ],
     }

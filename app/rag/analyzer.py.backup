@@ -1,0 +1,104 @@
+"""Call Gemini and validate that its evidence references exist in retrieval."""
+
+from app.rag.requirements import JobRequirement
+from app.rag.retriever import RequirementRetrieval
+from app.rag.schemas import RAGLLMResponse
+from app.services.llm import ask_gemini
+
+
+def analyze_with_gemini(
+    prompt: str,
+    requirements: list[JobRequirement],
+    retrievals: list[RequirementRetrieval],
+) -> tuple[dict, list[dict]]:
+    raw_response = ask_gemini(prompt, schema=RAGLLMResponse)
+    parsed = RAGLLMResponse.model_validate_json(raw_response)
+
+    requirement_by_id = {item.requirement_id: item for item in requirements}
+    retrieval_by_id = {item.requirement.requirement_id: item for item in retrievals}
+    decision_by_id = {
+        item.requirement_id: item
+        for item in parsed.requirements
+        if item.requirement_id in requirement_by_id
+    }
+
+    grounded_requirements: list[dict] = []
+    for requirement in requirements:
+        decision = decision_by_id.get(requirement.requirement_id)
+        retrieval = retrieval_by_id.get(requirement.requirement_id)
+        available = {
+            match.chunk.chunk_id: match.to_dict()
+            for match in (retrieval.matches if retrieval else [])
+        }
+
+        if decision is None:
+            status = "not_found"
+            explanation = "The model did not return an assessment for this requirement."
+            selected_ids: list[str] = []
+        else:
+            status = decision.status
+            explanation = decision.explanation
+            selected_ids = list(dict.fromkeys(
+                chunk_id
+                for chunk_id in decision.evidence_chunk_ids
+                if chunk_id in available
+            ))
+
+        if status in {"fulfilled", "partially_fulfilled"} and not selected_ids:
+            status = "not_found"
+            explanation = (
+                "No valid retrieved CV evidence was cited for this requirement; "
+                "treat it as not documented in the CV."
+            )
+        if status == "not_found":
+            selected_ids = []
+
+        grounded_requirements.append(
+            {
+                "requirement_id": requirement.requirement_id,
+                "requirement": requirement.text,
+                "status": status,
+                "explanation": explanation,
+                "evidence": [available[chunk_id] for chunk_id in selected_ids],
+                "retrieved_candidates": list(available.values()),
+            }
+        )
+
+    valid_chunk_ids_by_requirement = {
+        retrieval.requirement.requirement_id: {
+            match.chunk.chunk_id for match in retrieval.matches
+        }
+        for retrieval in retrievals
+    }
+    all_valid_chunk_ids = set().union(*valid_chunk_ids_by_requirement.values()) if valid_chunk_ids_by_requirement else set()
+    grounded_questions: list[dict] = []
+    for question in parsed.interview_questions:
+        if question.requirement_id and question.requirement_id not in requirement_by_id:
+            continue
+        allowed_ids = (
+            valid_chunk_ids_by_requirement.get(question.requirement_id, set())
+            if question.requirement_id
+            else all_valid_chunk_ids
+        )
+        evidence_ids = [
+            chunk_id
+            for chunk_id in dict.fromkeys(question.evidence_chunk_ids)
+            if chunk_id in allowed_ids
+        ]
+        grounded_questions.append(
+            {
+                "category": question.category,
+                "question": question.question,
+                "based_on": question.based_on,
+                "requirement_id": question.requirement_id,
+                "evidence_chunk_ids": evidence_ids,
+            }
+        )
+
+    result = {
+        "overall_summary": parsed.overall_summary,
+        "requirements": grounded_requirements,
+        "strengths": parsed.strengths,
+        "gaps": parsed.gaps,
+    }
+    return result, grounded_questions

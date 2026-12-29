@@ -1,0 +1,3 @@
+system,case_id,accuracy,relevance,completeness
+llm_without_rag,case-001,4,3,3
+llm_with_rag,case-001,5,5,4
